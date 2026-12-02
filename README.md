@@ -44,4 +44,4 @@ La simulation produit un rendu animé des N corps en mouvement.
 
 ## Auteur
 
-Ton Nom
+PIGEAT Alexis
