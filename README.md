@@ -20,6 +20,10 @@ Le système est **isolé** : les conditions aux limites sont choisies en conséq
 .
 ├── src/          # Sources C++
 ├── include/      # En-têtes
+├── libraries/
+    ├── toml/    
+    ├── eigen/
+├── inputs/       # Fichiers .toml utilisés
 ├── CMakeLists.txt
 └── README.md
 ```
