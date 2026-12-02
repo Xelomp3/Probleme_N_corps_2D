@@ -1,0 +1,25 @@
+# Fichier de test : 3 corps, conditions initiales simples
+
+t_final = 1.0
+dt      = 0.01
+
+mode   = "default"
+output = "test_output.txt"
+exact  = false
+
+# Positions initiales [x, y], une paire par corps
+X_0 = [
+  [0.0, 0.0],
+  [1.0, 0.0],
+  [0.0, 1.0],
+]
+
+# Vitesses initiales [vx, vy], même nombre de corps que X_0
+V_0 = [
+  [0.0,  0.0],
+  [0.0,  0.5],
+  [-0.5, 0.0],
+]
+
+# Masses, même nombre de corps que X_0
+M_0 = [10.0, 1.0, 1.0]

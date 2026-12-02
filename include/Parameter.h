@@ -16,16 +16,17 @@ class Parameters
    double t_final;                      // Temps final
    double dt;                           // Pas de temps
    std::string output;                  // Nom du fichier de sortie 
-   Eigen::VectorXd X_0;                 // Condition initiale
+   Eigen::Matrix2Xd X_0, V_0;           // Conditions initiales de position et de vitesse
+   Eigen::VectorXd M;                   // Condition initiale de masse
    std::string mode;                    // Mode d'exécution
    bool save_exact;                     // Écrit aussi la solution exacte dans le fichier de sortie
 
 
-   std::string integrator_name;         // Schéma d'intégration
-   std::string derivator_name;          // Dérivée
+   std::string scheme_name;             // Nom du schéma de discrétisation
 
    // Attributs calculés automatiquement :
-   unsigned int n_iterations;           // Nombre d'itérations
+   int n_iterations;                    // Nombre d'itérations
+   int n_bodies;                        // Nombre de corps
    bool save_output;                    // Enregistrement du fichier de sortie
 
    // Construit les paramètres à partir du nom de fichier
