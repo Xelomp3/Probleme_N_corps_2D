@@ -162,8 +162,12 @@ void System::calculer_bord(const Mesh& mesh)
 
         for (int p = 0; p < _nb_corps; ++p)
         {
-            double dx = e.xm - _X(0, p);
-            double dy = e.ym - _X(1, p);
+            // Masse au centroïde de son triangle, comme dans calculer_densite et champ_propre
+            int t = _triangle_corps[p];
+            if (t == -1) continue;
+
+            double dx = e.xm - mesh.get_triangle(t).xc;
+            double dy = e.ym - mesh.get_triangle(t).yc;
             double r = sqrt(dx * dx + dy * dy);
 
             _phi_bord(i) += 2.0 * _G * _M(p) * log(r);
