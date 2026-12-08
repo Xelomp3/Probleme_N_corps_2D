@@ -1,6 +1,6 @@
 file(REMOVE_RECURSE
-  "/home/apigeat/ENSEIRB/2A/CPP/Probleme_N_corps_2D/nbody"
-  "/home/apigeat/ENSEIRB/2A/CPP/Probleme_N_corps_2D/nbody.pdb"
+  "/net/netud/m/apigeat/2A/CPP/Probleme_N_corps_2D/nbody"
+  "/net/netud/m/apigeat/2A/CPP/Probleme_N_corps_2D/nbody.pdb"
   "CMakeFiles/nbody.dir/src/Main.cpp.o"
   "CMakeFiles/nbody.dir/src/Main.cpp.o.d"
   "CMakeFiles/nbody.dir/src/Mesh.cpp.o"
