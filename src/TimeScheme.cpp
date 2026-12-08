@@ -127,19 +127,22 @@ void RK4::avancer(System& system, const Mesh& mesh, double dt) const
 
 void leapfrog::avancer(System& system, const Mesh& mesh, double dt) const
 {
-    // Leapfrog :
-    // V(n+1/2) = V(n-1/2) + dt * A(X(n))
-    // X(n+1) = X(n) + dt * V(n+1/2)
+    // Leapfrog KDK :
+    // V(n+1/2) = V(n)     + dt/2 * A(X(n))
+    // X(n+1)   = X(n)     + dt   * V(n+1/2)
+    // V(n+1)   = V(n+1/2) + dt/2 * A(X(n+1))
 
     Eigen::Matrix2Xd X = system.get_positions();
     Eigen::Matrix2Xd V = system.get_vitesses();
 
-    Eigen::Matrix2Xd dX, dV;
-    deriver(system, mesh, X, V, dX, dV);
+    // A(X(n)) est déjà stockée dans System (calculée dans Main avant la boucle,
+    // puis à la fin du pas précédent) : pas de nouvelle résolution de Poisson ici
+    Eigen::Matrix2Xd V_half = V + 0.5 * dt * system.get_accelerations();
+    Eigen::Matrix2Xd X_new  = X + dt * V_half;
 
-    Eigen::Matrix2Xd V_half = V + 0.5 * dt * dV;
-    Eigen::Matrix2Xd X_new = X + dt * V_half;
-
+    // Gravité aux nouvelles positions : seule résolution de Poisson du pas
     system.set_positions(X_new);
-    system.set_vitesses(V_half + 0.5 * dt * dV);
+    system.calculer_gravite(mesh);
+
+    system.set_vitesses(V_half + 0.5 * dt * system.get_accelerations());
 }// leapfrog::avancer
