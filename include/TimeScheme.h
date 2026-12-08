@@ -55,3 +55,11 @@ class RK4 : public TimeScheme
     public:
     void avancer(System& system, const Mesh& mesh, double dt) const override;
 };
+
+
+
+class leapfrog : public TimeScheme
+{
+    public:
+    void avancer(System& system, const Mesh& mesh, double dt) const override;
+};

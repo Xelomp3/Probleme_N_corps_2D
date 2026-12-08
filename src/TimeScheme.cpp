@@ -16,6 +16,14 @@ TimeScheme * get_time_scheme( const Parameters & params )
     {
         return new RK3();
     }
+    else if (params.time_scheme == "RK4")
+    {
+        return new RK4();
+    }
+    else if (params.time_scheme == "leapfrog")
+    {
+        return new leapfrog();
+    }
     else
     {
         cerr << "Schéma en temps inconnu : " << params.time_scheme << endl;
@@ -114,3 +122,24 @@ void RK4::avancer(System& system, const Mesh& mesh, double dt) const
     system.set_vitesses(V + dt/6.0 * (kV1 + 2.0 * kV2 + 2.0 * kV3 + kV4));
 
 }// RK4::avancer
+
+
+
+void leapfrog::avancer(System& system, const Mesh& mesh, double dt) const
+{
+    // Leapfrog :
+    // V(n+1/2) = V(n-1/2) + dt * A(X(n))
+    // X(n+1) = X(n) + dt * V(n+1/2)
+
+    Eigen::Matrix2Xd X = system.get_positions();
+    Eigen::Matrix2Xd V = system.get_vitesses();
+
+    Eigen::Matrix2Xd dX, dV;
+    deriver(system, mesh, X, V, dX, dV);
+
+    Eigen::Matrix2Xd V_half = V + 0.5 * dt * dV;
+    Eigen::Matrix2Xd X_new = X + dt * V_half;
+
+    system.set_positions(X_new);
+    system.set_vitesses(V_half + 0.5 * dt * dV);
+}// leapfrog::avancer
