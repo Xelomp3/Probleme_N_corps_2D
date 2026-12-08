@@ -2,6 +2,8 @@
 #include <toml11/single_include/toml.hpp>
 #include <iostream>
 #include <vector>
+#include <cmath>
+#include <iomanip>
 
 void Parameters::read_from_file( const std::string & filename )
 {
@@ -41,6 +43,18 @@ void Parameters::read_from_file( const std::string & filename )
             std::vector<double> M0_vec = toml::find<std::vector<double>>(this->tomlfile, "M_0");
             this->M = Eigen::VectorXd::Map(M0_vec.data(), M0_vec.size() );
     }
+    if (this->tomlfile.contains("mesh")) {
+        this->mesh_file = toml::find<std::string>(this->tomlfile, "mesh");
+    }
+    if (this->tomlfile.contains("G")) {
+        this->G = toml::find<double>(this->tomlfile, "G");
+    }
+    if (this->tomlfile.contains("results_dir")) {
+        this->results_dir = toml::find<std::string>(this->tomlfile, "results_dir");
+    }
+    if (this->tomlfile.contains("time_scheme")) {
+        this->time_scheme = toml::find<std::string>(this->tomlfile, "time_scheme");
+    }
     if (this->tomlfile.contains("exact")) {
         this->save_exact = toml::find<bool>(this->tomlfile, "exact");
     }
@@ -52,6 +66,10 @@ void Parameters::read_from_file( const std::string & filename )
     }
     if (this->t_final < this->dt) {
         std::cerr << "t_final doit être >= dt ! " << this->t_final << std::endl;
+        exit(-2);
+    }
+    if (this->mesh_file=="") {
+        std::cerr << "Le fichier de maillage (mesh) doit être défini !" << std::endl;
         exit(-2);
     }
     if (this->X_0.size()==0) {
@@ -83,7 +101,11 @@ void Parameters::print( std::ostream & output ) const
     output << "#   Temps final          : " << this->t_final << "\n";
     output << "#   Pas de temps         : " << this->dt << "\n";
     output << "#   Nombre d'itérations  : " << this->n_iterations << "\n";
+    output << "#   Schéma en temps      : " << this->time_scheme << "\n";
     output << "#   Mode                 : " << this->mode << "\n";
+    output << "#   Maillage             : " << this->mesh_file << "\n";
+    output << "#   Constante G          : " << this->G << "\n";
+    output << "#   Dossier résultats    : " << this->results_dir << "\n";
     output << "#   Fichier de sortie    : "
            << (this->save_output ? this->output : "aucun") << "\n";
 

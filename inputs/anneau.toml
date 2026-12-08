@@ -1,0 +1,47 @@
+# Anneau de Maxwell : une masse centrale 10 entourée de 8 petits corps (0.01)
+# régulièrement répartis sur un cercle de rayon 2.5, qui tournent en bloc (période ~3.5).
+# Modèle historique des anneaux de Saturne (stable si les satellites sont assez légers).
+# Gravité 2D : lap(phi) = 4 pi G rho, G = 1
+
+t_final = 7.0200
+dt      = 0.005   # h = 0.1 (carre2) ; carre : 0.01, carre3 : 0.0025 (dt proportionnel à h)
+
+time_scheme = "RK3"   # EulerExplicit ou RK3
+
+mode   = "default"
+output = ""
+exact  = false
+
+mesh = "inputs/carre2.msh"   # Maillage Gmsh (format 2)
+G    = 1.0
+
+results_dir = "resultats/anneau"   # Dossier des fichiers .dat
+
+# Positions initiales [x, y], une paire par corps (centre de masse en 0)
+X_0 = [
+  [  0.00000,   0.00000],
+  [  2.50000,   0.00000],
+  [  1.76777,   1.76777],
+  [  0.00000,   2.50000],
+  [ -1.76777,   1.76777],
+  [ -2.50000,   0.00000],
+  [ -1.76777,  -1.76777],
+  [ -0.00000,  -2.50000],
+  [  1.76777,  -1.76777],
+]
+
+# Vitesses initiales [vx, vy] (quantité de mouvement totale nulle)
+V_0 = [
+  [  0.00000,   0.00000],
+  [ -0.00000,   4.47996],
+  [ -3.16781,   3.16781],
+  [ -4.47996,   0.00000],
+  [ -3.16781,  -3.16781],
+  [ -0.00000,  -4.47996],
+  [  3.16781,  -3.16781],
+  [  4.47996,  -0.00000],
+  [  3.16781,   3.16781],
+]
+
+# Masses
+M_0 = [10.0, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01]

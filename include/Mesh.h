@@ -70,4 +70,7 @@ class Mesh
     double calculer_aire(int i) const;
     double calculer_longueur(int i) const;
 
+    // Écrit les arêtes (2 points + ligne vide) pour les tracer avec gnuplot
+    void sauvegarder(const string& nom_fichier) const;
+
 };

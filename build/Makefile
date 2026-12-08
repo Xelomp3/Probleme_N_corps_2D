@@ -250,6 +250,30 @@ src/System.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/nbody.dir/build.make CMakeFiles/nbody.dir/src/System.cpp.s
 .PHONY : src/System.cpp.s
 
+src/TimeScheme.o: src/TimeScheme.cpp.o
+.PHONY : src/TimeScheme.o
+
+# target to build an object file
+src/TimeScheme.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/nbody.dir/build.make CMakeFiles/nbody.dir/src/TimeScheme.cpp.o
+.PHONY : src/TimeScheme.cpp.o
+
+src/TimeScheme.i: src/TimeScheme.cpp.i
+.PHONY : src/TimeScheme.i
+
+# target to preprocess a source file
+src/TimeScheme.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/nbody.dir/build.make CMakeFiles/nbody.dir/src/TimeScheme.cpp.i
+.PHONY : src/TimeScheme.cpp.i
+
+src/TimeScheme.s: src/TimeScheme.cpp.s
+.PHONY : src/TimeScheme.s
+
+# target to generate assembly for a file
+src/TimeScheme.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/nbody.dir/build.make CMakeFiles/nbody.dir/src/TimeScheme.cpp.s
+.PHONY : src/TimeScheme.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -274,6 +298,9 @@ help:
 	@echo "... src/System.o"
 	@echo "... src/System.i"
 	@echo "... src/System.s"
+	@echo "... src/TimeScheme.o"
+	@echo "... src/TimeScheme.i"
+	@echo "... src/TimeScheme.s"
 .PHONY : help
 
 

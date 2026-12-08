@@ -1,0 +1,40 @@
+# Système solaire : une étoile de masse 10 et 4 planètes légères (0.01)
+# sur des orbites circulaires de rayons 1.5, 2.2, 2.9 et 3.6.
+# En gravité 2D la vitesse circulaire vaut sqrt(2 G M) quel que soit le rayon :
+# toutes les planètes ont la même vitesse (~4.47), les plus lointaines sont plus lentes à faire le tour.
+# Gravité 2D : lap(phi) = 4 pi G rho, G = 1
+
+t_final = 10.2000
+dt      = 0.005   # h = 0.1 (carre2) ; carre : 0.01, carre3 : 0.0025 (dt proportionnel à h)
+
+time_scheme = "RK3"   # EulerExplicit ou RK3
+
+mode   = "default"
+output = ""
+exact  = false
+
+mesh = "inputs/carre2.msh"   # Maillage Gmsh (format 2)
+G    = 1.0
+
+results_dir = "resultats/systeme_solaire"   # Dossier des fichiers .dat
+
+# Positions initiales [x, y], une paire par corps (centre de masse en 0)
+X_0 = [
+  [  0.00139,  -0.00139],
+  [  1.50139,  -0.00139],
+  [  0.00139,  -2.20139],
+  [ -2.89861,  -0.00139],
+  [  0.00139,   3.59861],
+]
+
+# Vitesses initiales [vx, vy] (quantité de mouvement totale nulle)
+V_0 = [
+  [  0.00000,   0.00000],
+  [  0.00000,   4.47394],
+  [  4.47533,   0.00000],
+  [  0.00000,  -4.47591],
+  [ -4.47678,   0.00000],
+]
+
+# Masses
+M_0 = [10.0, 0.01, 0.01, 0.01, 0.01]

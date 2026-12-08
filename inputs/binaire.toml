@@ -1,0 +1,33 @@
+# Binaire de masses égales : 2 corps de masse 1 en orbite circulaire
+# autour de leur centre de masse (séparation 1, période pi).
+# Avec la gravité 2D (force 2Gm/r), la vitesse circulaire vaut sqrt(2 G m_autre * r / d).
+# Gravité 2D : lap(phi) = 4 pi G rho, G = 1
+
+t_final = 6.2832
+dt      = 0.005   # h = 0.1 (carre2) ; carre : 0.01, carre3 : 0.0025 (dt proportionnel à h)
+
+time_scheme = "RK3"   # EulerExplicit ou RK3
+
+mode   = "default"
+output = ""
+exact  = false
+
+mesh = "inputs/carre2.msh"   # Maillage Gmsh (format 2)
+G    = 1.0
+
+results_dir = "resultats/binaire"   # Dossier des fichiers .dat
+
+# Positions initiales [x, y], une paire par corps (centre de masse en 0)
+X_0 = [
+  [ -0.50000,   0.00000],
+  [  0.50000,   0.00000],
+]
+
+# Vitesses initiales [vx, vy] (quantité de mouvement totale nulle)
+V_0 = [
+  [ -0.00000,  -1.00000],
+  [ -0.00000,   1.00000],
+]
+
+# Masses
+M_0 = [1.0, 1.0]

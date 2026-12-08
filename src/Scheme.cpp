@@ -23,8 +23,8 @@ double SchemeCentered::flux(const Mesh& mesh, int i_arete, const System& system)
 
     double phi_G = system.phi(e.t_gauche);
 
-    // Bord : Dirichlet phi = 0 (d = distance centre -> milieu de l'arête)
-    double phi_D = (e.t_droite >= 0) ? system.phi(e.t_droite) : 0.0;
+    // Bord : phi imposé par System::calculer_bord (d = distance centre -> milieu de l'arête)
+    double phi_D = (e.t_droite >= 0) ? system.phi(e.t_droite) : system.phi_bord(i_arete);
 
     // Flux de grad(phi).n à travers l'arête
     return e.longueur * (phi_D - phi_G) / e.d;

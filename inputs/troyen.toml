@@ -1,0 +1,35 @@
+# Point de Lagrange L4 (astéroïde troyen) : étoile 10, planète 0.3 à distance 2,
+# et un petit corps 0.01 qui forme un triangle équilatéral avec les deux.
+# Tout le triangle tourne en bloc (période ~2.8).
+# Gravité 2D : lap(phi) = 4 pi G rho, G = 1
+
+t_final = 5.6000
+dt      = 0.005   # h = 0.1 (carre2) ; carre : 0.01, carre3 : 0.0025 (dt proportionnel à h)
+
+time_scheme = "RK3"   # EulerExplicit ou RK3
+
+mode   = "default"
+output = ""
+exact  = false
+
+mesh = "inputs/carre2.msh"   # Maillage Gmsh (format 2)
+G    = 1.0
+
+results_dir = "resultats/troyen"   # Dossier des fichiers .dat
+
+# Positions initiales [x, y], une paire par corps (centre de masse en 0)
+X_0 = [
+  [ -0.05917,  -0.00168],
+  [  1.94083,  -0.00168],
+  [  0.94083,   1.73037],
+]
+
+# Vitesses initiales [vx, vy] (quantité de mouvement totale nulle)
+V_0 = [
+  [  0.00381,  -0.13433],
+  [  0.00381,   4.40659],
+  [ -3.92874,   2.13613],
+]
+
+# Masses
+M_0 = [10.0, 0.3, 0.01]

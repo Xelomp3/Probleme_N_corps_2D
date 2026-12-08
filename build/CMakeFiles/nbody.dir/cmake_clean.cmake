@@ -11,6 +11,8 @@ file(REMOVE_RECURSE
   "CMakeFiles/nbody.dir/src/Scheme.cpp.o.d"
   "CMakeFiles/nbody.dir/src/System.cpp.o"
   "CMakeFiles/nbody.dir/src/System.cpp.o.d"
+  "CMakeFiles/nbody.dir/src/TimeScheme.cpp.o"
+  "CMakeFiles/nbody.dir/src/TimeScheme.cpp.o.d"
 )
 
 # Per-language clean rules from dependency scanning.

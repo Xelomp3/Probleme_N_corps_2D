@@ -1,3 +1,5 @@
+#pragma once
+
 #include "../include/Parameter.h"
 #include "../include/Mesh.h"
 #include "../include/System.h"

@@ -75,7 +75,7 @@ Mesh::Mesh(const string& nom_fichier)
                     edge.n2 = n2 - 1;
                     edge.tag = tags[0]; // Assigner le tag physique à l'arête
                     
-                    _edges.push_back(edge); // Ajouter l'arête au vecteur _edges
+                    aretes_bord.push_back(edge); // On la garde de côté pour récupérer son tag plus tard
                 
                 }
                 else if (type == 2) // Type 2 = Triangle
@@ -159,7 +159,7 @@ void Mesh::construire_aretes(const vector<Edge>& aretes_bord)
                 num_arete[cle] = _edges.size();
                 tri.aretes[k] = _edges.size();
 
-                aretes_bord.push_back(edge);
+                _edges.push_back(arete);
             }
             else
             {
@@ -302,3 +302,26 @@ double Mesh::calculer_longueur(int i) const
 
     return sqrt(pow(node2.x - node1.x, 2) + pow(node2.y - node1.y, 2)); // longueur de l'arête
 }// calculer_longueur
+
+
+
+void Mesh::sauvegarder(const string& nom_fichier) const
+{
+    ofstream fichier(nom_fichier);
+
+    if (!fichier.is_open())
+    {
+        throw runtime_error("Impossible d'écrire le fichier: " + nom_fichier);
+    }
+
+    fichier << "# x y (une arête = 2 lignes, puis une ligne vide)\n";
+
+    for (int i = 0; i < _edges.size(); ++i)
+    {
+        const Node& a = _nodes[_edges[i].n1];
+        const Node& b = _nodes[_edges[i].n2];
+
+        fichier << a.x << " " << a.y << "\n";
+        fichier << b.x << " " << b.y << "\n\n";
+    }
+}// sauvegarder

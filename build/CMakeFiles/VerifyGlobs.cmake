@@ -10,6 +10,7 @@ set(OLD_GLOB
   "/home/apigeat/ENSEIRB/2A/CPP/Probleme_N_corps_2D/src/Parameter.cpp"
   "/home/apigeat/ENSEIRB/2A/CPP/Probleme_N_corps_2D/src/Scheme.cpp"
   "/home/apigeat/ENSEIRB/2A/CPP/Probleme_N_corps_2D/src/System.cpp"
+  "/home/apigeat/ENSEIRB/2A/CPP/Probleme_N_corps_2D/src/TimeScheme.cpp"
   )
 if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")
   message("-- GLOB mismatch!")

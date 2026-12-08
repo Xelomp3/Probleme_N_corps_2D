@@ -20,9 +20,13 @@ class Parameters
    Eigen::VectorXd M;                   // Condition initiale de masse
    std::string mode;                    // Mode d'exécution
    bool save_exact;                     // Écrit aussi la solution exacte dans le fichier de sortie
+   std::string mesh_file;               // Nom du fichier de maillage (Gmsh)
+   double G = 1.0;                      // Constante de gravitation
+   std::string results_dir = "resultats"; // Dossier où sont écrits les .dat
 
 
    std::string scheme_name;             // Nom du schéma de discrétisation
+   std::string time_scheme = "EulerExplicit"; // Nom du schéma en temps (EulerExplicit ou RK3)
 
    // Attributs calculés automatiquement :
    int n_iterations;                    // Nombre d'itérations

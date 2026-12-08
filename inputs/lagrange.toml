@@ -1,0 +1,36 @@
+# Triangle de Lagrange : 3 masses égales aux sommets d'un triangle équilatéral
+# qui tourne en bloc autour du centre (rayon 1, période ~4.4).
+# C'est un équilibre relatif connu ; avec 3 masses égales il est instable à long terme
+# (les petites erreurs numériques finissent par le déformer).
+# Gravité 2D : lap(phi) = 4 pi G rho, G = 1
+
+t_final = 8.9000
+dt      = 0.005   # h = 0.1 (carre2) ; carre : 0.01, carre3 : 0.0025 (dt proportionnel à h)
+
+time_scheme = "RK3"   # EulerExplicit ou RK3
+
+mode   = "default"
+output = ""
+exact  = false
+
+mesh = "inputs/carre2.msh"   # Maillage Gmsh (format 2)
+G    = 1.0
+
+results_dir = "resultats/lagrange"   # Dossier des fichiers .dat
+
+# Positions initiales [x, y], une paire par corps (centre de masse en 0)
+X_0 = [
+  [  0.00000,   1.00000],
+  [ -0.86603,  -0.50000],
+  [  0.86603,  -0.50000],
+]
+
+# Vitesses initiales [vx, vy] (quantité de mouvement totale nulle)
+V_0 = [
+  [ -1.41421,   0.00000],
+  [  0.70711,  -1.22474],
+  [  0.70711,   1.22474],
+]
+
+# Masses
+M_0 = [1.0, 1.0, 1.0]
