@@ -8,4 +8,4 @@ mesh = "inputs/maillages/carre3.msh"   # Maillage Gmsh (format 2)
 dt          = 0.0025
 n_periodes  = 2       # Durée en nombre de périodes du système (t_final = n_periodes * periode)
 # t_final   = 10.0    # ou bien une durée fixe (remplace n_periodes)
-time_scheme = "RK3"   # EulerExplicit ou RK3
+time_scheme = "leapfrog"   # EulerExplicit ou RK3 ou RK4 ou leapfrog
