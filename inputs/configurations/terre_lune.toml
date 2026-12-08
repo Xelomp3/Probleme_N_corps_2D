@@ -1,0 +1,24 @@
+# Système Terre-Lune : rapport de masses réel (M_lune / M_terre = 0.0123),
+# orbite circulaire autour du centre de masse (l'excentricité réelle de 0.055 est négligée).
+# Unités : masse = masse de la Terre, longueur = d_TL / 3 = 128 133 km (Terre-Lune à distance 3).
+# Avec la gravité 2D (force 2Gm/r), la vitesse relative vaut sqrt(2 G (m_T + m_L)) quelle que soit la distance,
+# donc la période vaut 2 pi d / sqrt(2 G (m_T + m_L)) ~ 13.25 (et non 27.3 jours, la loi de force n'est pas celle en 3D).
+# Gravité 2D : lap(phi) = 4 pi G rho, G = 1
+
+G       = 1.0
+periode = 13.2474   # Temps caractéristique (période de l'orbite) : t_final = n_periodes * periode
+
+# Positions initiales [x, y] : Terre puis Lune (centre de masse en 0)
+X_0 = [
+  [ -0.036452,   0.00000],
+  [  2.963548,   0.00000],
+]
+
+# Vitesses initiales [vx, vy] (quantité de mouvement totale nulle)
+V_0 = [
+  [  0.00000,  -0.017289],
+  [  0.00000,   1.405596],
+]
+
+# Masses : Terre, Lune
+M_0 = [1.0, 0.0123]

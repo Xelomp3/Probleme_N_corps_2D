@@ -64,24 +64,53 @@ void RK3::avancer(System& system, const Mesh& mesh, double dt) const
     Eigen::Matrix2Xd X = system.get_positions();
     Eigen::Matrix2Xd V = system.get_vitesses();
 
-    Eigen::Matrix2Xd dX1, dV1;
-    deriver(system, mesh, X, V, dX1, dV1);
-    Eigen::Matrix2Xd X2 = X + dt * dX1;
-    Eigen::Matrix2Xd V2 = V + dt * dV1;
+    Eigen::Matrix2Xd kX1, kV1;
+    deriver(system, mesh, X, V, kX1, kV1);
+    Eigen::Matrix2Xd X2 = X + dt * kX1;
+    Eigen::Matrix2Xd V2 = V + dt * kV1;
 
-    Eigen::Matrix2Xd dX2, dV2;
-    deriver(system, mesh, X2, V2, dX2, dV2);
-    Eigen::Matrix2Xd X3 = X + dt * dX2;
-    Eigen::Matrix2Xd V3 = V + dt * dV2;
+    Eigen::Matrix2Xd kX2, kV2;
+    deriver(system, mesh, X2, V2, kX2, kV2);
+    Eigen::Matrix2Xd X3 = X + dt * kX2;
+    Eigen::Matrix2Xd V3 = V + dt * kV2;
 
-    Eigen::Matrix2Xd dX3, dV3;
-    deriver(system, mesh, X3, V3, dX3, dV3);
+    Eigen::Matrix2Xd kX3, kV3;
+    deriver(system, mesh, X3, V3, kX3, kV3);
 
-    system.set_positions(X + dt/6.0 * (dX1 + 4.0 * dX2 + dX3));
-    system.set_vitesses(V + dt/6.0 * (dV1 + 4.0 * dV2 + dV3));
+    system.set_positions(X + dt/6.0 * (kX1 + 4.0 * kX2 + kX3));
+    system.set_vitesses(V + dt/6.0 * (kV1 + 4.0 * kV2 + kV3));
 
 }// RK3::avancer
 
 
 
+void RK4::avancer(System& system, const Mesh& mesh, double dt) const
+{
+    // RK4 :
+    // u(n+1) = u(n) + dt/6 * (k1 + 2*k2 + 2*k3 + k4)
 
+    Eigen::Matrix2Xd X = system.get_positions();
+    Eigen::Matrix2Xd V = system.get_vitesses();
+
+    Eigen::Matrix2Xd kX1, kV1;
+    deriver(system, mesh, X, V, kX1, kV1);
+    Eigen::Matrix2Xd X2 = X + dt/2.0 * kX1;
+    Eigen::Matrix2Xd V2 = V + dt/2.0 * kV1; 
+
+    Eigen::Matrix2Xd kX2, kV2;
+    deriver(system, mesh, X2, V2, kX2, kV2);
+    Eigen::Matrix2Xd X3 = X + dt/2.0 * kX2;
+    Eigen::Matrix2Xd V3 = V + dt/2.0 * kV2;
+
+    Eigen::Matrix2Xd kX3, kV3;
+    deriver(system, mesh, X3, V3, kX3, kV3);
+    Eigen::Matrix2Xd X4 = X + dt * kX3;
+    Eigen::Matrix2Xd V4 = V + dt * kV3;
+
+    Eigen::Matrix2Xd kX4, kV4;
+    deriver(system, mesh, X4, V4, kX4, kV4);    
+    
+    system.set_positions(X + dt/6.0 * (kX1 + 2.0 * kX2 + 2.0 * kX3 + kX4));
+    system.set_vitesses(V + dt/6.0 * (kV1 + 2.0 * kV2 + 2.0 * kV3 + kV4));
+
+}// RK4::avancer

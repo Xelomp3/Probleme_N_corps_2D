@@ -1,1 +1,4 @@
 .vscode/
+libraries/
+build/
+/nbody

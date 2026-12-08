@@ -1,0 +1,11 @@
+# Discrétisation en espace et en temps (indépendante du système simulé)
+# Domaine [-5, 5]^2, maillage moyen : h = 0.1, dt proportionnel à h
+
+# Espace
+mesh = "inputs/maillages/carre2.msh"   # Maillage Gmsh (format 2)
+
+# Temps
+dt          = 0.005
+n_periodes  = 2       # Durée en nombre de périodes du système (t_final = n_periodes * periode)
+# t_final   = 10.0    # ou bien une durée fixe (remplace n_periodes)
+time_scheme = "RK3"   # EulerExplicit ou RK3

@@ -2,61 +2,113 @@
 #include <toml11/single_include/toml.hpp>
 #include <iostream>
 #include <vector>
+#include <set>
+#include <array>
 #include <cmath>
 #include <iomanip>
+#include <filesystem>
 
-void Parameters::read_from_file( const std::string & filename )
+
+// Arrête le programme si le fichier contient une clé non prévue
+// (par exemple dt dans la configuration au lieu du fichier numérique)
+static void verifier_cles( const toml::value & fichier, const std::set<std::string> & cles_valides,
+                           const std::string & nom_fichier )
 {
-    this->tomlfile = toml::parse(filename, toml::spec::v(1,1,0));
+    for (const auto & cle_valeur : fichier.as_table()) {
+        if (cles_valides.count(cle_valeur.first) == 0) {
+            std::cerr << "Clé inconnue '" << cle_valeur.first << "' dans " << nom_fichier << std::endl;
+            exit(-2);
+        }
+    }
+}
 
-    // Récupère chaque paramètre
-    if (this->tomlfile.contains("t_final")) {
-        this->t_final = toml::find<double>(this->tomlfile, "t_final");
+// Lit un réel, en acceptant aussi un entier (ex : n_periodes = 2)
+static double lire_reel( const toml::value & fichier, const std::string & cle )
+{
+    const toml::value & v = toml::find(fichier, cle);
+    if (v.is_integer()) return double(v.as_integer());
+    return v.as_floating();
+}
+
+// Lit une liste de paires [x, y] dans une matrice 2 x N
+static Eigen::Matrix2Xd lire_paires( const toml::value & fichier, const std::string & cle )
+{
+    auto vec = toml::find<std::vector<std::array<double, 2>>>(fichier, cle);
+    Eigen::Matrix2Xd A(2, vec.size());
+    for (std::size_t i = 0; i < vec.size(); ++i) {
+        A.col(i) << vec[i][0], vec[i][1];
     }
-    if (this->tomlfile.contains("dt")) {
-        this->dt = toml::find<double>(this->tomlfile, "dt");
+    return A;
+}
+
+
+void Parameters::read_from_files( const std::string & fichier_numerique, const std::string & fichier_configuration )
+{
+    // ---------------- Fichier numérique : maillage en espace et en temps ----------------
+    this->toml_numerique = toml::parse(fichier_numerique, toml::spec::v(1,1,0));
+    const toml::value & num = this->toml_numerique;
+
+    verifier_cles(num, {"mesh", "dt", "t_final", "n_periodes", "time_scheme"}, fichier_numerique);
+
+    if (!num.contains("mesh") || !num.contains("dt")) {
+        std::cerr << "Le fichier numérique doit définir mesh et dt !" << std::endl;
+        exit(-2);
     }
-    if (this->tomlfile.contains("output")) {
-        this->output = toml::find<std::string>(this->tomlfile, "output");
+    this->mesh_file = toml::find<std::string>(num, "mesh");
+    this->dt = lire_reel(num, "dt");
+
+    if (num.contains("time_scheme")) {
+        this->time_scheme = toml::find<std::string>(num, "time_scheme");
     }
-    if (this->tomlfile.contains("mode")) {
-        this->mode = toml::find<std::string>(this->tomlfile, "mode");
+
+    // La durée est donnée soit directement (t_final), soit en nombre de périodes du système
+    if (num.contains("t_final") == num.contains("n_periodes")) {
+        std::cerr << "Le fichier numérique doit définir t_final OU n_periodes (un seul des deux) !" << std::endl;
+        exit(-2);
     }
-    if (this->tomlfile.contains("X_0")) {
-        // Lecture en liste de paires (x, y), puis copie colonne par colonne
-        auto X0_vec = toml::find<std::vector<std::array<double, 2>>>(this->tomlfile, "X_0");
-        this->X_0.resize(2, X0_vec.size());
-        for (std::size_t i = 0; i < X0_vec.size(); ++i) {
-            this->X_0.col(i) << X0_vec[i][0], X0_vec[i][1];
+    if (num.contains("n_periodes")) {
+        this->n_periodes = lire_reel(num, "n_periodes");
+    }
+    else {
+        this->t_final = lire_reel(num, "t_final");
+    }
+
+    // ---------------- Fichier configuration : système physique ----------------
+    this->toml_configuration = toml::parse(fichier_configuration, toml::spec::v(1,1,0));
+    const toml::value & conf = this->toml_configuration;
+
+    verifier_cles(conf, {"G", "periode", "X_0", "V_0", "M_0"}, fichier_configuration);
+
+    if (conf.contains("G")) {
+        this->G = lire_reel(conf, "G");
+    }
+    if (conf.contains("periode")) {
+        this->periode = lire_reel(conf, "periode");
+    }
+    if (conf.contains("X_0")) {
+        this->X_0 = lire_paires(conf, "X_0");
+    }
+    if (conf.contains("V_0")) {
+        this->V_0 = lire_paires(conf, "V_0");
+    }
+    if (conf.contains("M_0")) {
+        // toml11 ne lit pas directement un VectorXd : passage par un std::vector + Map
+        std::vector<double> M0_vec = toml::find<std::vector<double>>(conf, "M_0");
+        this->M = Eigen::VectorXd::Map(M0_vec.data(), M0_vec.size());
+    }
+
+    // Le nom de la configuration donne le dossier des résultats
+    this->nom = std::filesystem::path(fichier_configuration).stem().string();
+    this->results_dir = "resultats/" + this->nom;
+
+    // Durée en nombre de périodes : il faut que la configuration donne sa période
+    if (this->n_periodes > 0.0) {
+        if (this->periode <= 0.0) {
+            std::cerr << "n_periodes est utilisé mais la configuration " << fichier_configuration
+                      << " ne définit pas de periode !" << std::endl;
+            exit(-2);
         }
-    }
-    if (this->tomlfile.contains("V_0")) {
-        // Lecture en liste de paires (x, y), puis copie colonne par colonne
-        auto V0_vec = toml::find<std::vector<std::array<double, 2>>>(this->tomlfile, "V_0");
-        this->V_0.resize(2, V0_vec.size());
-        for (std::size_t i = 0; i < V0_vec.size(); ++i) {
-            this->V_0.col(i) << V0_vec[i][0], V0_vec[i][1];
-        }
-    }
-    if (this->tomlfile.contains("M_0")) {
-            // toml11 ne lit pas directement un VectorXd : passage par un std::vector + Map
-            std::vector<double> M0_vec = toml::find<std::vector<double>>(this->tomlfile, "M_0");
-            this->M = Eigen::VectorXd::Map(M0_vec.data(), M0_vec.size() );
-    }
-    if (this->tomlfile.contains("mesh")) {
-        this->mesh_file = toml::find<std::string>(this->tomlfile, "mesh");
-    }
-    if (this->tomlfile.contains("G")) {
-        this->G = toml::find<double>(this->tomlfile, "G");
-    }
-    if (this->tomlfile.contains("results_dir")) {
-        this->results_dir = toml::find<std::string>(this->tomlfile, "results_dir");
-    }
-    if (this->tomlfile.contains("time_scheme")) {
-        this->time_scheme = toml::find<std::string>(this->tomlfile, "time_scheme");
-    }
-    if (this->tomlfile.contains("exact")) {
-        this->save_exact = toml::find<bool>(this->tomlfile, "exact");
+        this->t_final = this->n_periodes * this->periode;
     }
 
     // Vérification de la cohérence des paramètres
@@ -80,10 +132,6 @@ void Parameters::read_from_file( const std::string & filename )
     // Traitement des paramètres déduits :
     this->update_n_iterations();
     this->n_bodies = this->X_0.cols();
-
-    if (this->output!="") {
-        this->save_output = true;
-    }
 }
 
 void Parameters::print( std::ostream & output ) const
@@ -96,18 +144,18 @@ void Parameters::print( std::ostream & output ) const
     const std::streamsize prec_init = output.precision();
 
     output << ligne_double << "\n";
-    output << "#   PARAMÈTRES DE LA SIMULATION\n";
+    output << "#   PARAMÈTRES DE LA SIMULATION : " << this->nom << "\n";
     output << ligne_double << "\n";
-    output << "#   Temps final          : " << this->t_final << "\n";
+    output << "#   Maillage             : " << this->mesh_file << "\n";
+    output << "#   Temps final          : " << this->t_final;
+    if (this->n_periodes > 0.0)
+        output << "  (" << this->n_periodes << " x période " << this->periode << ")";
+    output << "\n";
     output << "#   Pas de temps         : " << this->dt << "\n";
     output << "#   Nombre d'itérations  : " << this->n_iterations << "\n";
     output << "#   Schéma en temps      : " << this->time_scheme << "\n";
-    output << "#   Mode                 : " << this->mode << "\n";
-    output << "#   Maillage             : " << this->mesh_file << "\n";
     output << "#   Constante G          : " << this->G << "\n";
     output << "#   Dossier résultats    : " << this->results_dir << "\n";
-    output << "#   Fichier de sortie    : "
-           << (this->save_output ? this->output : "aucun") << "\n";
 
     output << ligne_simple << "\n";
     output << "#   CONDITIONS INITIALES (" << this->n_bodies << " corps)\n";

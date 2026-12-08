@@ -16,17 +16,19 @@ using namespace std;
 int main( int argc, char ** argv )
 {
 	// Arguments du programme
-	if (argc!=2) 
+	if (argc!=3) 
 	{
-		cerr << "usage: " << argv[0] << " <input.toml>" << endl;
+		cerr << "usage: " << argv[0] << " <numerique.toml> <configuration.toml>" << endl;
+		cerr << "  ex : " << argv[0] << " inputs/numerique/moyen.toml inputs/configurations/binaire.toml" << endl;
 		exit(-1);
 	}
-	const string filename = argv[1];
+	const string fichier_numerique     = argv[1];   // Maillage en espace et en temps
+	const string fichier_configuration = argv[2];   // Système physique (corps, G)
 
 
 	// Lecture des paramètres
 	Parameters params;
-	params.read_from_file( filename );
+	params.read_from_files( fichier_numerique, fichier_configuration );
     params.print(); 
 
 	// Lecture du maillage
