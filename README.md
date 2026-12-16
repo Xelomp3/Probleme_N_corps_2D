@@ -38,11 +38,11 @@ $$
 \|\mathbf{F}_{ij}\| = \frac{2G\,m_i m_j}{r_{ij}}
 $$
 
-Elle décroît en $1/r$, pas en $1/r^2$ comme en 3D. Sur une orbite circulaire, la vitesse ne dépend alors pas du rayon, et les périodes obtenues ne sont pas celles du système réel.
+Elle décroît en $1/r$ (en $1/r^2$ en 3D). Sur une orbite circulaire, la vitesse ne dépend donc pas du rayon, et les périodes simulées diffèrent de celles du système réel.
 
-Le système est isolé : aucune force extérieure, et loin des corps le potentiel est celui de la masse totale. Le calcul se fait sur le carré $[-5, 5]^2$, et les conditions au bord doivent reproduire ce comportement.
+Le système est isolé : il ne subit aucune force extérieure, et loin des corps le potentiel est celui de la masse totale. Le calcul se fait sur le carré $[-5, 5]^2$, avec des conditions au bord qui reproduisent ce comportement.
 
-Sans force extérieure, le problème continu conserve :
+Le problème continu conserve l'énergie, la quantité de mouvement et le moment cinétique :
 
 $$
 E = \sum_i \frac{1}{2} m_i \|\mathbf{v}_i\|^2 + \sum_{i<j} 2G\,m_i m_j \ln r_{ij}, \qquad
@@ -50,14 +50,14 @@ E = \sum_i \frac{1}{2} m_i \|\mathbf{v}_i\|^2 + \sum_{i<j} 2G\,m_i m_j \ln r_{ij
 L_z = \sum_i m_i \,(x_i v_{y,i} - y_i v_{x,i})
 $$
 
-et donc la position du centre de masse. Le code calcule ces quantités à chaque pas de temps directement à partir des corps, pour juger la précision des schémas.
+Comme $\mathbf{P}$ est constant, le centre de masse se déplace en ligne droite à vitesse constante. Le code calcule ces quantités à chaque pas de temps à partir des corps (sans passer par le maillage), ce qui permet de comparer la précision des schémas.
 
 <p align="center">
   <img src="figures/binaire/comparaison_invariants.png" width="800" alt="Comparaison des invariants selon le schéma en temps">
   <br><em>Écart des invariants au cours du temps pour le système binaire : Euler explicite dérive, RK3, RK4 et leapfrog restent proches de 0.</em>
 </p>
 
-Calculer les forces par la somme directe sur toutes les paires coûte de l'ordre de $N^2$ opérations par pas de temps. La méthode Particle-Mesh passe par le maillage : on résout une seule équation de Poisson pour obtenir le champ de tous les corps à la fois, puis on lit ce champ à la position de chaque corps.
+La somme directe des forces sur toutes les paires coûte de l'ordre de $N^2$ opérations par pas de temps. Avec la méthode Particle-Mesh, une seule équation de Poisson sur le maillage donne le champ de tous les corps à la fois, et on lit ensuite ce champ à la position de chaque corps.
 
 ## Discrétisation par volumes finis
 
@@ -77,7 +77,7 @@ $$
 
 On obtient un système linéaire $K\phi = b$ avec une ligne par triangle. La matrice $K$ est symétrique définie positive et ne dépend que du maillage : elle est factorisée une seule fois au début (`SimplicialLDLT` d'Eigen), puis chaque pas de temps ne demande qu'une résolution.
 
-La densité vient des corps. La masse d'un corps est d'abord partagée entre les 3 sommets de son triangle avec ses coordonnées barycentriques $\lambda_k$. La part du sommet $k$ est ensuite répartie sur les triangles qui l'entourent, proportionnellement à leur aire :
+Pour construire la densité, la masse d'un corps est d'abord partagée entre les 3 sommets de son triangle avec ses coordonnées barycentriques $\lambda_k$. La part du sommet $k$ est ensuite répartie sur les triangles qui l'entourent, proportionnellement à leur aire :
 
 $$
 \rho_T \mathrel{+}= \frac{m_p \, \lambda_k}{3 \, |A_k|}
@@ -101,9 +101,9 @@ $$
 \phi(\mathbf{x}_\sigma) = \sum_T 2G \, \rho_T |T| \, \ln \|\mathbf{x}_\sigma - \mathbf{c}_T\|
 $$
 
-Ces valeurs changent à chaque pas de temps avec la position des corps. Dans le flux, $\phi_j$ est remplacé par cette valeur et $d_\sigma$ est la distance du centre du triangle au milieu de l'arête. Cette partie du flux passe au second membre, ce qui laisse la matrice $K$ inchangée.
+Ces valeurs sont recalculées à chaque pas de temps, puisque les corps bougent. Dans le flux d'une arête de bord, $\phi_j$ est remplacé par cette valeur et $d_\sigma$ devient la distance du centre du triangle au milieu de l'arête. Ce terme passe au second membre, donc la matrice $K$ ne change pas.
 
-Les corps eux-mêmes n'ont pas de condition au bord. Un corps qui sort du maillage n'est plus pris en compte dans la densité, et le programme affiche un avertissement.
+Les corps n'ont pas de condition au bord : un corps qui sort du maillage n'est plus compté dans la densité, et le programme affiche un avertissement.
 
 ## Conditions initiales
 
@@ -117,9 +117,9 @@ Les conditions initiales sont dans le fichier de configuration `.toml` :
 
 Dans les configurations fournies, sauf `test`, le centre de masse est placé à l'origine et la quantité de mouvement totale est nulle (aux arrondis des données près), pour que le système reste au milieu du domaine.
 
-## Principe
+## Calcul de la gravité, étape par étape
 
-À chaque évaluation de la gravité :
+À chaque évaluation de la gravité, `System` enchaîne :
 
 1. Dépôt de masse : chaque corps est localisé dans un triangle, et sa masse est répartie sur les triangles voisins avec ses coordonnées barycentriques. On obtient une densité ρ constante par triangle.
 2. Conditions au bord : le système est isolé, donc au milieu de chaque arête de bord on impose le potentiel créé par toute la masse du domaine.
@@ -152,8 +152,8 @@ Le rôle des classes :
 
 - `Parameters` lit les deux fichiers `.toml`.
 - `Mesh` lit le maillage Gmsh et construit les triangles, les arêtes et les nœuds.
-- `Scheme` donne le flux à travers une arête pour Poisson (pour l'instant `Centered` est l'unique méthode implémentée mais grâce au polymorphysme dynamique on peut très bien choisir une autre méthode).
-- `System` contient les corps et les champs sur le maillage, et enchaîne les 5 étapes ci-dessus. Il calcule aussi les invariants.
+- `Scheme` donne le flux à travers une arête pour Poisson. Seul `Centered` est implémenté pour l'instant, mais `Scheme` est une classe abstraite : un autre flux s'ajoute en écrivant une nouvelle classe fille.
+- `System` contient les corps et les champs sur le maillage, enchaîne les 5 étapes ci-dessus et calcule les invariants.
 - `TimeScheme` fait avancer le système d'un pas de temps (Euler explicite, RK3, RK4 et leapfrog).
 
 ## Compilation
@@ -170,7 +170,7 @@ L'exécutable `nbody` est placé à la racine du projet.
 
 ## Exécution
 
-Le programme prend deux fichiers en argument, depuis la racine du projet : la discrétisation (maillage, pas de temps, schémas) puis le système physique.
+Le programme se lance depuis la racine du projet avec deux fichiers en argument : la discrétisation (maillage, pas de temps, schémas), puis le système physique.
 
 ```bash
 ./nbody inputs/numerique/moyen.toml inputs/configurations/binaire.toml
