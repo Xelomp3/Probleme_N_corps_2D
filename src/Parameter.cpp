@@ -48,7 +48,7 @@ void Parameters::read_from_files( const std::string & fichier_numerique, const s
     this->toml_numerique = toml::parse(fichier_numerique, toml::spec::v(1,1,0));
     const toml::value & num = this->toml_numerique;
 
-    verifier_cles(num, {"mesh", "dt", "t_final", "n_periodes", "time_scheme"}, fichier_numerique);
+    verifier_cles(num, {"mesh", "dt", "t_final", "n_periodes", "time_scheme", "scheme"}, fichier_numerique);
 
     if (!num.contains("mesh") || !num.contains("dt")) {
         std::cerr << "Le fichier numérique doit définir mesh et dt !" << std::endl;
@@ -59,6 +59,10 @@ void Parameters::read_from_files( const std::string & fichier_numerique, const s
 
     if (num.contains("time_scheme")) {
         this->time_scheme = toml::find<std::string>(num, "time_scheme");
+    }
+
+    if (num.contains("scheme")) {
+        this->scheme_name = toml::find<std::string>(num, "scheme");
     }
 
     // La durée est donnée soit directement (t_final), soit en nombre de périodes du système
@@ -154,6 +158,7 @@ void Parameters::print( std::ostream & output ) const
     output << "#   Pas de temps         : " << this->dt << "\n";
     output << "#   Nombre d'itérations  : " << this->n_iterations << "\n";
     output << "#   Schéma en temps      : " << this->time_scheme << "\n";
+    output << "#   Schéma pour le flux  : " << this->scheme_name << "\n";
     output << "#   Constante G          : " << this->G << "\n";
     output << "#   Dossier résultats    : " << this->results_dir << "\n";
 

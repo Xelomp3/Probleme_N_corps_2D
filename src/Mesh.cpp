@@ -112,6 +112,20 @@ Mesh::Mesh(const string& nom_fichier)
 
     construire_aretes(aretes_bord); // Construire les arêtes, la connectivité et la géométrie à partir des triangles
 
+    // Pour chaque noeud : la liste des triangles autour et l'aire de sa cellule duale
+    // (sert au dépôt de masse avec les coordonnées barycentriques)
+    for (int i = 0; i < _triangles.size(); ++i)
+    {
+        const Triangle& tri = _triangles[i];
+        int sommets[3] = { tri.n1, tri.n2, tri.n3 };
+
+        for (int k = 0; k < 3; ++k)
+        {
+            _nodes[sommets[k]].triangles.push_back(i);
+            _nodes[sommets[k]].aire += tri.aire / 3.0;
+        }
+    }
+
 }// Mesh::Mesh
 
 

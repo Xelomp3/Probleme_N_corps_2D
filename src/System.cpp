@@ -38,11 +38,15 @@ System::System(const Parameters& params, const Mesh& mesh)
     _g   = Eigen::Matrix2Xd::Zero(2, nb_triangles);
     _phi_bord = Eigen::VectorXd::Zero(mesh.get_nb_edges());
 
-    _champ_propre = Eigen::Matrix2Xd::Zero(2, nb_triangles);
+    _lambda = Eigen::Matrix3Xd::Zero(3, _nb_corps);
+
+    _champ_propre.resize(nb_triangles);
     _champ_propre_calcule.resize(nb_triangles, false);
 
-    // La matrice de Poisson ne dépend que du maillage
-    construire_matrice(mesh);
+    // La matrice de Poisson ne dépend que du maillage et du schéma choisi pour le flux
+    Scheme * scheme = get_scheme(params);
+    construire_matrice(mesh, *scheme);
+    delete scheme;
 
 }// System::System
 
@@ -74,8 +78,35 @@ int System::localiser(const Mesh& mesh, double x, double y) const
 
 
 
+void System::coordonnees_barycentriques(const Mesh& mesh, int t, double x, double y, double lambda[3]) const
+{
+    // lambda_k = aire du sous-triangle opposé au sommet k / aire du triangle
+    const Triangle& tri = mesh.get_triangle(t);
+    const Node& p1 = mesh.get_node(tri.n1);
+    const Node& p2 = mesh.get_node(tri.n2);
+    const Node& p3 = mesh.get_node(tri.n3);
+
+    double aire1 = 0.5 * ((p2.x - x) * (p3.y - y) - (p3.x - x) * (p2.y - y));  // triangle (P, p2, p3)
+    double aire2 = 0.5 * ((p3.x - x) * (p1.y - y) - (p1.x - x) * (p3.y - y));  // triangle (P, p3, p1)
+
+    lambda[0] = aire1 / tri.aire;
+    lambda[1] = aire2 / tri.aire;
+    lambda[2] = 1.0 - lambda[0] - lambda[1];
+}// coordonnees_barycentriques
+
+
+
 void System::calculer_densite(const Mesh& mesh)
 {
+    // Avant, toute la masse allait dans le triangle du corps : la densité (donc la force)
+    // sautait d'un coup quand le corps changeait de triangle.
+    // Maintenant :
+    //   1. la masse est partagée entre les 3 sommets du triangle avec les coordonnées barycentriques
+    //   2. la part du sommet k est répartie sur les triangles autour de k, proportionnellement à leur aire
+    // Un triangle T autour du sommet k reçoit la masse m * lambda_k * aire_T / (3 * aire_k),
+    // donc la densité m * lambda_k / (3 * aire_k). La masse totale est conservée et varie
+    // continûment quand le corps bouge.
+
     _rho.setZero();
 
     for (int p = 0; p < _nb_corps; ++p)
@@ -89,43 +120,70 @@ void System::calculer_densite(const Mesh& mesh)
             continue;
         }
 
-        // Toute la masse du corps va dans le triangle qui le contient
-        _rho(t) += _M(p) / mesh.get_triangle(t).aire;
+        double lambda[3];
+        coordonnees_barycentriques(mesh, t, _X(0, p), _X(1, p), lambda);
+        _lambda(0, p) = lambda[0];
+        _lambda(1, p) = lambda[1];
+        _lambda(2, p) = lambda[2];
+
+        const Triangle& tri = mesh.get_triangle(t);
+        int sommets[3] = { tri.n1, tri.n2, tri.n3 };
+
+        for (int k = 0; k < 3; ++k)
+        {
+            const Node& noeud = mesh.get_node(sommets[k]);
+
+            for (int j = 0; j < noeud.triangles.size(); ++j)
+            {
+                _rho(noeud.triangles[j]) += _M(p) * lambda[k] / (3.0 * noeud.aire);
+            }
+        }
     }
 }// calculer_densite
 
 
 
-void System::construire_matrice(const Mesh& mesh)
+void System::construire_matrice(const Mesh& mesh, const Scheme& scheme)
 {
     // On intègre lap(phi) = 4 pi G rho sur chaque triangle i :
-    //   somme sur les arêtes de L * (phi_voisin - phi_i) / d = 4 pi G rho_i aire_i
-    // On travaille avec K = -lap (symétrique définie positive)
+    //   somme sur les arêtes du flux de grad(phi).n = 4 pi G rho_i aire_i
+    // On travaille avec K = -lap (symétrique définie positive pour le schéma Centered).
+    //
+    // Le flux est donné par le schéma. Il est linéaire : flux = a * phi_G + b * phi_D
+    // donc on récupère a et b en évaluant le flux avec (1, 0) puis (0, 1).
+    // Attention : SimplicialLDLT suppose K symétrique. Pour un schéma qui donne une matrice
+    // non symétrique, il faudrait prendre un autre solveur (Eigen::SparseLU par exemple).
 
     int n = mesh.get_nb_triangles();
+
+    _coef_bord = Eigen::VectorXd::Zero(mesh.get_nb_edges());
 
     vector<Eigen::Triplet<double>> coefs; // Liste des coefficients (ligne, colonne, valeur) de K
 
     for (int i = 0; i < mesh.get_nb_edges(); ++i)
     {
         const Edge& e = mesh.get_edge(i);
-        double c = e.longueur / e.d;
+
+        double a = scheme.flux(mesh, i, 1.0, 0.0);  // coefficient de phi_G
+        double b = scheme.flux(mesh, i, 0.0, 1.0);  // coefficient de phi_D
 
         int G = e.t_gauche;
         int D = e.t_droite;
 
         if (D != -1)
         {
-            // Arête intérieure : échange entre les deux triangles
-            coefs.push_back(Eigen::Triplet<double>(G, G,  c));
-            coefs.push_back(Eigen::Triplet<double>(D, D,  c));
-            coefs.push_back(Eigen::Triplet<double>(G, D, -c));
-            coefs.push_back(Eigen::Triplet<double>(D, G, -c));
+            // Arête intérieure : le flux sort de G et entre dans D
+            // Ligne G de K : -flux,  ligne D de K : +flux
+            coefs.push_back(Eigen::Triplet<double>(G, G, -a));
+            coefs.push_back(Eigen::Triplet<double>(G, D, -b));
+            coefs.push_back(Eigen::Triplet<double>(D, G,  a));
+            coefs.push_back(Eigen::Triplet<double>(D, D,  b));
         }
         else
         {
-            // Arête de bord : Dirichlet phi = 0
-            coefs.push_back(Eigen::Triplet<double>(G, G, c));
+            // Arête de bord : phi_D = phi_bord est connu, b * phi_bord passe au second membre
+            coefs.push_back(Eigen::Triplet<double>(G, G, -a));
+            _coef_bord(i) = b;
         }
     }
 
@@ -145,60 +203,75 @@ void System::construire_matrice(const Mesh& mesh)
 
 
 
-void System::calculer_bord(const Mesh& mesh)
+void System::bord_depuis_densite(const Mesh& mesh, const Eigen::VectorXd& rho, Eigen::VectorXd& phi_bord) const
 {
     // Le système est isolé : loin des corps, le potentiel est celui des masses dans le vide.
     // En 2D, une masse m crée phi(r) = 2 G m ln(r) (c'est la solution de lap(phi) = 4 pi G m delta).
-    // On impose donc au milieu de chaque arête de bord la somme des potentiels de tous les corps.
+    // On impose au milieu de chaque arête de bord la somme des potentiels des masses rho_T * aire_T
+    // placées au centre des triangles : c'est la même répartition que dans le second membre.
 
-    _phi_bord.setZero();
+    phi_bord = Eigen::VectorXd::Zero(mesh.get_nb_edges());
 
-    for (int i = 0; i < mesh.get_nb_edges(); ++i)
+    for (int t = 0; t < mesh.get_nb_triangles(); ++t)
     {
-        const Edge& e = mesh.get_edge(i);
+        if (rho(t) == 0.0)
+            continue; // pas de masse dans ce triangle
 
-        if (e.t_droite != -1)
-            continue; // arête intérieure
+        const Triangle& tri = mesh.get_triangle(t);
+        double masse = rho(t) * tri.aire;
 
-        for (int p = 0; p < _nb_corps; ++p)
+        for (int i = 0; i < mesh.get_nb_edges(); ++i)
         {
-            // Masse au centroïde de son triangle, comme dans calculer_densite et champ_propre
-            int t = _triangle_corps[p];
-            if (t == -1) continue;
+            const Edge& e = mesh.get_edge(i);
 
-            double dx = e.xm - mesh.get_triangle(t).xc;
-            double dy = e.ym - mesh.get_triangle(t).yc;
+            if (e.t_droite != -1)
+                continue; // arête intérieure
+
+            double dx = e.xm - tri.xc;
+            double dy = e.ym - tri.yc;
             double r = sqrt(dx * dx + dy * dy);
 
-            _phi_bord(i) += 2.0 * _G * _M(p) * log(r);
+            phi_bord(i) += 2.0 * _G * masse * log(r);
         }
     }
+}// bord_depuis_densite
+
+
+
+void System::calculer_bord(const Mesh& mesh)
+{
+    bord_depuis_densite(mesh, _rho, _phi_bord);
 }// calculer_bord
 
 
 
-void System::resoudre_poisson(const Mesh& mesh)
+Eigen::VectorXd System::resoudre(const Mesh& mesh, const Eigen::VectorXd& rho, const Eigen::VectorXd& phi_bord) const
 {
     // K phi = -4 pi G rho aire + (termes de bord)
     Eigen::VectorXd b(mesh.get_nb_triangles());
 
     for (int i = 0; i < mesh.get_nb_triangles(); ++i)
     {
-        b(i) = -4.0 * M_PI * _G * _rho(i) * mesh.get_triangle(i).aire;
+        b(i) = -4.0 * M_PI * _G * rho(i) * mesh.get_triangle(i).aire;
     }
 
-    // Arête de bord : le flux L * (phi_bord - phi_i) / d donne c * phi_i dans K (déjà mis)
-    // et c * phi_bord qui passe dans le second membre
+    // Arête de bord : la partie du flux qui dépend de phi_bord passe dans le second membre
     for (int i = 0; i < mesh.get_nb_edges(); ++i)
     {
         const Edge& e = mesh.get_edge(i);
 
         if (e.t_droite == -1)
-            b(e.t_gauche) += e.longueur / e.d * _phi_bord(i);
+            b(e.t_gauche) += _coef_bord(i) * phi_bord(i);
     }
 
-    _phi = _solveur.solve(b);
+    return _solveur.solve(b);
+}// resoudre
 
+
+
+void System::resoudre_poisson(const Mesh& mesh)
+{
+    _phi = resoudre(mesh, _rho, _phi_bord);
 }// resoudre_poisson
 
 
@@ -245,42 +318,77 @@ void System::calculer_champ(const Mesh& mesh)
 
 
 
-Eigen::Vector2d System::champ_propre(const Mesh& mesh, int t)
+Eigen::Vector2d System::champ_noeud(const Mesh& mesh, const Eigen::VectorXd& phi,
+                                    const Eigen::VectorXd& phi_bord, int k) const
 {
-    // Un corps seul dans son triangle "se voit" lui-même : comme les triangles ne sont pas
-    // symétriques, ce champ n'est pas nul. On le calcule pour une masse unité placée au centre
-    // du triangle (avec le même traitement du bord), une seule fois par triangle.
+    // Moyenne du champ des triangles autour du noeud k, pondérée par aire_T / 3
+    // (ce sont les mêmes poids que pour le dépôt de masse)
+    const Node& noeud = mesh.get_node(k);
+
+    Eigen::Vector2d g(0.0, 0.0);
+
+    for (int j = 0; j < noeud.triangles.size(); ++j)
+    {
+        int T = noeud.triangles[j];
+        g += mesh.get_triangle(T).aire / 3.0 * champ_triangle(mesh, phi, phi_bord, T);
+    }
+
+    return g / noeud.aire;
+}// champ_noeud
+
+
+
+Eigen::Vector2d System::champ_propre(const Mesh& mesh, int t, const double lambda[3])
+{
+    // Un corps "se voit" lui-même à travers le maillage : ce champ n'est pas nul.
+    // Une masse unité de coordonnées barycentriques lambda dans t est la somme de
+    // lambda_l fois une masse unité posée sur le sommet l. Son champ vu par elle-même est donc
+    //   somme sur k et l de lambda_k * lambda_l * F[3*k + l]
+    // On calcule les 9 vecteurs F une seule fois par triangle (3 résolutions de Poisson).
+
+    const Triangle& tri = mesh.get_triangle(t);
+    int sommets[3] = { tri.n1, tri.n2, tri.n3 };
 
     if (!_champ_propre_calcule[t])
     {
-        const Triangle& tri = mesh.get_triangle(t);
+        _champ_propre[t].resize(9);
 
-        // Potentiel de bord d'une masse unité au centre du triangle
-        Eigen::VectorXd phi_bord_unite = Eigen::VectorXd::Zero(mesh.get_nb_edges());
-
-        Eigen::VectorXd b = Eigen::VectorXd::Zero(mesh.get_nb_triangles());
-        b(t) = -4.0 * M_PI * _G; // rho = 1 / aire, donc rho * aire = 1
-
-        for (int i = 0; i < mesh.get_nb_edges(); ++i)
+        for (int l = 0; l < 3; ++l)
         {
-            const Edge& e = mesh.get_edge(i);
+            // Densité d'une masse unité posée sur le sommet l (même dépôt que calculer_densite)
+            const Node& noeud = mesh.get_node(sommets[l]);
+            Eigen::VectorXd rho_unite = Eigen::VectorXd::Zero(mesh.get_nb_triangles());
 
-            if (e.t_droite != -1)
-                continue;
+            for (int j = 0; j < noeud.triangles.size(); ++j)
+            {
+                rho_unite(noeud.triangles[j]) = 1.0 / (3.0 * noeud.aire);
+            }
 
-            double r = sqrt(pow(e.xm - tri.xc, 2) + pow(e.ym - tri.yc, 2));
-            phi_bord_unite(i) = 2.0 * _G * log(r);
+            Eigen::VectorXd phi_bord_unite;
+            bord_depuis_densite(mesh, rho_unite, phi_bord_unite);
+            Eigen::VectorXd phi_unite = resoudre(mesh, rho_unite, phi_bord_unite);
 
-            b(e.t_gauche) += e.longueur / e.d * phi_bord_unite(i);
+            // Champ interpolé aux 3 sommets (même interpolation que calculer_acceleration)
+            for (int k = 0; k < 3; ++k)
+            {
+                _champ_propre[t][3 * k + l] = champ_noeud(mesh, phi_unite, phi_bord_unite, sommets[k]);
+            }
         }
 
-        Eigen::VectorXd phi_unite = _solveur.solve(b);
-
-        _champ_propre.col(t) = champ_triangle(mesh, phi_unite, phi_bord_unite, t);
         _champ_propre_calcule[t] = true;
     }
 
-    return _champ_propre.col(t);
+    Eigen::Vector2d g(0.0, 0.0);
+
+    for (int k = 0; k < 3; ++k)
+    {
+        for (int l = 0; l < 3; ++l)
+        {
+            g += lambda[k] * lambda[l] * _champ_propre[t][3 * k + l];
+        }
+    }
+
+    return g;
 }// champ_propre
 
 
@@ -297,9 +405,21 @@ void System::calculer_acceleration(const Mesh& mesh)
             continue;
         }
 
-        // Le corps prend le champ du triangle dans lequel il se trouve,
-        // moins le champ qu'il crée lui-même (un corps ne s'attire pas lui-même)
-        _A.col(p) = _g.col(t) - _M(p) * champ_propre(mesh, t);
+        const Triangle& tri = mesh.get_triangle(t);
+        int sommets[3] = { tri.n1, tri.n2, tri.n3 };
+        double lambda[3] = { _lambda(0, p), _lambda(1, p), _lambda(2, p) };
+
+        // Interpolation avec les mêmes poids que le dépôt de masse :
+        // le champ au corps est la somme des lambda_k fois le champ moyen autour du sommet k
+        Eigen::Vector2d g(0.0, 0.0);
+
+        for (int k = 0; k < 3; ++k)
+        {
+            g += lambda[k] * champ_noeud(mesh, _phi, _phi_bord, sommets[k]);
+        }
+
+        // On enlève le champ que le corps crée lui-même (un corps ne s'attire pas lui-même)
+        _A.col(p) = g - _M(p) * champ_propre(mesh, t, lambda);
     }
 }// calculer_acceleration
 

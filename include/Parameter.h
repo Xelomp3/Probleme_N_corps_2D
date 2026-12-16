@@ -30,7 +30,7 @@ class Parameters
    Eigen::Matrix2Xd X_0, V_0;           // Conditions initiales de position et de vitesse
    Eigen::VectorXd M;                   // Condition initiale de masse
 
-   std::string scheme_name;             // Nom du schéma de discrétisation
+   std::string scheme_name = "Centered"; // Nom du schéma pour le flux de Poisson (Centered)
 
    // Attributs calculés automatiquement :
    std::string results_dir;             // Dossier où sont écrits les .dat : resultats/<nom>/<schéma>

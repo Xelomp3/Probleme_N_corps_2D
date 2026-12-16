@@ -8,6 +8,7 @@
 
 #include "Parameter.h"
 #include "Mesh.h"
+#include "Scheme.h"
 
 
 class System
@@ -21,6 +22,7 @@ class System
     Eigen::VectorXd _M;             // Masses
     Eigen::Matrix2Xd _A;            // Accélérations dues à la gravité
     vector<int> _triangle_corps;    // Triangle qui contient chaque corps (-1 si hors du maillage)
+    Eigen::Matrix3Xd _lambda;       // Coordonnées barycentriques de chaque corps dans son triangle
 
     // Les champs sur le maillage (une valeur par triangle)
     double _G;                      // Constante de gravitation
@@ -31,15 +33,25 @@ class System
 
     // Solveur de Poisson : la matrice ne dépend que du maillage, on la factorise une seule fois
     Eigen::SimplicialLDLT<Eigen::SparseMatrix<double>> _solveur;
+    Eigen::VectorXd _coef_bord;     // Coefficient de phi_bord dans le flux de chaque arête de bord (passe au second membre)
 
-    // Champ qu'une masse unité crée sur elle-même dans chaque triangle (calculé seulement si besoin)
-    Eigen::Matrix2Xd _champ_propre;
+    // Champ propre : pour chaque triangle t, 9 vecteurs F[3*k + l] = champ interpolé au noeud k
+    // créé par une masse unité posée sur le noeud l (k, l = 0, 1, 2 les sommets de t)
+    vector<vector<Eigen::Vector2d>> _champ_propre;
     vector<bool> _champ_propre_calcule;
 
-    void construire_matrice(const Mesh& mesh);                                              // Assemble et factorise -lap
+    void construire_matrice(const Mesh& mesh, const Scheme& scheme);                        // Assemble et factorise -lap avec le flux du schéma
+    void coordonnees_barycentriques(const Mesh& mesh, int t, double x, double y,
+                                    double lambda[3]) const;                                // Poids des 3 sommets de t pour le point (x, y)
+    void bord_depuis_densite(const Mesh& mesh, const Eigen::VectorXd& rho,
+                             Eigen::VectorXd& phi_bord) const;                              // Potentiel au bord créé par la densité rho
+    Eigen::VectorXd resoudre(const Mesh& mesh, const Eigen::VectorXd& rho,
+                             const Eigen::VectorXd& phi_bord) const;                        // Résout K phi = second membre
     Eigen::Vector2d champ_triangle(const Mesh& mesh, const Eigen::VectorXd& phi,
                                    const Eigen::VectorXd& phi_bord, int i) const;           // g = -grad(phi) dans le triangle i
-    Eigen::Vector2d champ_propre(const Mesh& mesh, int t);                                  // Champ d'une masse unité sur elle-même dans t
+    Eigen::Vector2d champ_noeud(const Mesh& mesh, const Eigen::VectorXd& phi,
+                                const Eigen::VectorXd& phi_bord, int k) const;              // Moyenne de g autour du noeud k
+    Eigen::Vector2d champ_propre(const Mesh& mesh, int t, const double lambda[3]);          // Champ d'une masse unité sur elle-même
 
     public:
 

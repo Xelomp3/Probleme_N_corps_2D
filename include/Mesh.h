@@ -13,6 +13,8 @@ class Node
     public:    
     int id;         // Identifiant du noeud
     double x, y;    // Coordonnées du noeud
+    vector<int> triangles;  // Triangles qui ont ce noeud comme sommet
+    double aire = 0.0;      // Aire de la cellule duale du noeud : somme des aire/3 des triangles autour
 };
 
 
