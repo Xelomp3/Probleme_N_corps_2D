@@ -98,11 +98,8 @@ void System::coordonnees_barycentriques(const Mesh& mesh, int t, double x, doubl
 
 void System::calculer_densite(const Mesh& mesh)
 {
-    // Avant, toute la masse allait dans le triangle du corps : la densité (donc la force)
-    // sautait d'un coup quand le corps changeait de triangle.
-    // Maintenant :
-    //   1. la masse est partagée entre les 3 sommets du triangle avec les coordonnées barycentriques
-    //   2. la part du sommet k est répartie sur les triangles autour de k, proportionnellement à leur aire
+    // 1. la masse est partagée entre les 3 sommets du triangle avec les coordonnées barycentriques
+    // 2. la part du sommet k est répartie sur les triangles autour de k, proportionnellement à leur aire
     // Un triangle T autour du sommet k reçoit la masse m * lambda_k * aire_T / (3 * aire_k),
     // donc la densité m * lambda_k / (3 * aire_k). La masse totale est conservée et varie
     // continûment quand le corps bouge.
