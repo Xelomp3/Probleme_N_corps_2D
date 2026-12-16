@@ -2,6 +2,10 @@
 
 Simulation en C++ d'un système isolé de N corps en 2D soumis à la gravitation, avec la méthode Particle-Mesh. Le potentiel est calculé sur un maillage triangulaire par volumes finis, puis appliqué à chaque corps.
 
+<p align="center">
+  <img src="figures/systeme_solaire/RK4/animation.gif" width="500" alt="Animation de la configuration systeme solaire">
+</p>
+
 ## Description du problème
 
 On suit $N$ corps ponctuels de masses $m_i$, de positions $\mathbf{x}_i(t)$ et de vitesses $\mathbf{v}_i(t)$ dans le plan. Chaque corps n'est soumis qu'à la gravité créée par les autres :
@@ -16,6 +20,11 @@ Le potentiel $\phi$ est relié à la densité de masse $\rho$ par l'équation de
 $$
 \Delta\phi = 4\pi G\rho, \qquad \rho(\mathbf{x}) = \sum_{i=1}^{N} m_i\,\delta(\mathbf{x} - \mathbf{x}_i)
 $$
+
+<p align="center">
+  <img src="figures/binaire/potentiel_0.png" width="500" alt="Potentiel gravitationnel d'un système binaire">
+  <br><em>Potentiel φ calculé sur le maillage pour le système binaire à t = 0.</em>
+</p>
 
 En 2D, la solution de cette équation pour une masse ponctuelle $m$ est
 
@@ -42,6 +51,11 @@ L_z = \sum_i m_i \,(x_i v_{y,i} - y_i v_{x,i})
 $$
 
 et donc la position du centre de masse. Le code calcule ces quantités à chaque pas de temps directement à partir des corps, pour juger la précision des schémas.
+
+<p align="center">
+  <img src="figures/binaire/comparaison_invariants.png" width="800" alt="Comparaison des invariants selon le schéma en temps">
+  <br><em>Écart des invariants au cours du temps pour le système binaire : Euler explicite dérive, RK3, RK4 et leapfrog restent proches de 0.</em>
+</p>
 
 Calculer les forces par la somme directe sur toutes les paires coûte de l'ordre de $N^2$ opérations par pas de temps. La méthode Particle-Mesh passe par le maillage : on résout une seule équation de Poisson pour obtenir le champ de tous les corps à la fois, puis on lit ce champ à la position de chaque corps.
 
@@ -76,6 +90,8 @@ Le champ est ensuite calculé dans chaque triangle par la formule de Green-Gauss
 $$
 \mathbf{g}_i = -\frac{1}{|T_i|} \sum_{\sigma \subset \partial T_i} \phi_\sigma \, |\sigma| \, \mathbf{n}_\sigma
 $$
+
+
 
 ## Conditions aux limites
 
@@ -161,6 +177,12 @@ Le programme prend deux fichiers en argument, depuis la racine du projet : la di
 ```
 
 Les configurations fournies sont `binaire`, `terre_lune`, `etoile_planete`, `lagrange`, `troyen`, `anneau`, `systeme_solaire` et `test`. La durée simulée vaut `n_periodes` fois la période indiquée dans la configuration, sauf si `t_final` est donné.
+
+<p align="center">
+  <img src="figures/anneau/RK4/animation.gif" width="400" alt="Animation de la configuration en anneau">
+  <img src="figures/lagrange/RK4/animation.gif" width="400" alt="Animation de la configuration de Lagrange">
+  <br><em>Mouvement des corps pour la configuration en anneau (à gauche) et pour trois corps en triangle équilatéral (à droite).</em>
+</p>
 
 Les résultats sont écrits dans `resultats/<configuration>/<schéma en temps>/` :
 
