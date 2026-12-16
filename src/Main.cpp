@@ -52,6 +52,11 @@ int main( int argc, char ** argv )
 	fichier_positions << "# t x1 y1 x2 y2 ...\n";
 	system.ecrire_positions(fichier_positions, 0.0);
 
+	// Fichier des invariants : une ligne par pas de temps
+	ofstream fichier_invariants(params.results_dir + "/invariants.dat");
+	fichier_invariants << "# t Ec Ep E Px Py Lz xG yG\n";
+	system.ecrire_invariants(fichier_invariants, 0.0);
+
 	// Boucle en temps
 	TimeScheme * schema = get_time_scheme(params);
 
@@ -59,6 +64,7 @@ int main( int argc, char ** argv )
 	{
 		schema->avancer(system, mesh, params.dt);
 		system.ecrire_positions(fichier_positions, n * params.dt);
+		system.ecrire_invariants(fichier_invariants, n * params.dt);
 	}
 
 	// Gravité aux positions finales (pour l'affichage)

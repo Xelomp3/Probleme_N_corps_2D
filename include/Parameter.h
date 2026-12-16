@@ -21,7 +21,7 @@ class Parameters
    double dt;                           // Pas de temps
    double t_final;                      // Temps final (donné, ou n_periodes * periode)
    double n_periodes = 0.0;             // Durée en nombre de périodes (0 si t_final est donné)
-   std::string time_scheme = "EulerExplicit"; // Nom du schéma en temps (EulerExplicit ou RK3)
+   std::string time_scheme = "EulerExplicit"; // Nom du schéma en temps (EulerExplicit, RK3, RK4 ou leapfrog)
 
    // --- Fichier configuration (système physique) ---
    std::string nom;                     // Nom de la configuration (nom du fichier sans extension)
@@ -33,7 +33,7 @@ class Parameters
    std::string scheme_name;             // Nom du schéma de discrétisation
 
    // Attributs calculés automatiquement :
-   std::string results_dir;             // Dossier où sont écrits les .dat : resultats/<nom>
+   std::string results_dir;             // Dossier où sont écrits les .dat : resultats/<nom>/<schéma>
    int n_iterations;                    // Nombre d'itérations
    int n_bodies;                        // Nombre de corps
 

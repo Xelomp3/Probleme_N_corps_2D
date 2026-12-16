@@ -66,7 +66,10 @@ void EulerExplicit::avancer(System& system, const Mesh& mesh, double dt) const
 
 void RK3::avancer(System& system, const Mesh& mesh, double dt) const
 {
-    // RK3  :
+    // RK3 de Kutta (ordre 3) :
+    // k1 = f(u(n))
+    // k2 = f(u(n) + dt/2 * k1)
+    // k3 = f(u(n) - dt * k1 + 2 dt * k2)
     // u(n+1) = u(n) + dt/6 * (k1 + 4*k2 + k3)
 
     Eigen::Matrix2Xd X = system.get_positions();
@@ -74,13 +77,13 @@ void RK3::avancer(System& system, const Mesh& mesh, double dt) const
 
     Eigen::Matrix2Xd kX1, kV1;
     deriver(system, mesh, X, V, kX1, kV1);
-    Eigen::Matrix2Xd X2 = X + dt * kX1;
-    Eigen::Matrix2Xd V2 = V + dt * kV1;
+    Eigen::Matrix2Xd X2 = X + dt/2.0 * kX1;
+    Eigen::Matrix2Xd V2 = V + dt/2.0 * kV1;
 
     Eigen::Matrix2Xd kX2, kV2;
     deriver(system, mesh, X2, V2, kX2, kV2);
-    Eigen::Matrix2Xd X3 = X + dt * kX2;
-    Eigen::Matrix2Xd V3 = V + dt * kV2;
+    Eigen::Matrix2Xd X3 = X - dt * kX1 + 2.0 * dt * kX2;
+    Eigen::Matrix2Xd V3 = V - dt * kV1 + 2.0 * dt * kV2;
 
     Eigen::Matrix2Xd kX3, kV3;
     deriver(system, mesh, X3, V3, kX3, kV3);

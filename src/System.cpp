@@ -484,3 +484,65 @@ void System::ecrire_positions(ostream& sortie, double t) const
     }
     sortie << "\n";
 }// ecrire_positions
+
+
+
+double System::energie_cinetique() const
+{
+    double Ec = 0.0;
+    for (int p = 0; p < _nb_corps; ++p)
+        Ec += 0.5 * _M(p) * _V.col(p).squaredNorm();
+    return Ec;
+}// energie_cinetique
+
+
+
+double System::energie_potentielle() const
+{
+    // En 2D, le potentiel d'une masse m est phi(r) = 2 G m ln(r) :
+    // l'énergie d'interaction d'une paire vaut 2 G mi mj ln(rij) (définie à une constante près)
+    double Ep = 0.0;
+    for (int i = 0; i < _nb_corps; ++i)
+        for (int j = i + 1; j < _nb_corps; ++j)
+            Ep += 2.0 * _G * _M(i) * _M(j) * log((_X.col(i) - _X.col(j)).norm());
+    return Ep;
+}// energie_potentielle
+
+
+
+Eigen::Vector2d System::quantite_mouvement() const
+{
+    return _V * _M;  // somme des m_p * v_p
+}// quantite_mouvement
+
+
+
+double System::moment_cinetique() const
+{
+    double L = 0.0;
+    for (int p = 0; p < _nb_corps; ++p)
+        L += _M(p) * (_X(0, p) * _V(1, p) - _X(1, p) * _V(0, p));
+    return L;
+}// moment_cinetique
+
+
+
+Eigen::Vector2d System::centre_masse() const
+{
+    return _X * _M / _M.sum();
+}// centre_masse
+
+
+
+void System::ecrire_invariants(ostream& sortie, double t) const
+{
+    double Ec = energie_cinetique();
+    double Ep = energie_potentielle();
+    Eigen::Vector2d P  = quantite_mouvement();
+    Eigen::Vector2d xG = centre_masse();
+
+    sortie << scientific << setprecision(10)
+           << t << " " << Ec << " " << Ep << " " << Ec + Ep << " "
+           << P(0) << " " << P(1) << " " << moment_cinetique() << " "
+           << xG(0) << " " << xG(1) << "\n";
+}// ecrire_invariants

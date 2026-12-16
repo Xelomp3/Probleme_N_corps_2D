@@ -99,7 +99,7 @@ void Parameters::read_from_files( const std::string & fichier_numerique, const s
 
     // Le nom de la configuration donne le dossier des résultats
     this->nom = std::filesystem::path(fichier_configuration).stem().string();
-    this->results_dir = "resultats/" + this->nom;
+    this->results_dir = "resultats/" + this->nom + "/" + this->time_scheme;
 
     // Durée en nombre de périodes : il faut que la configuration donne sa période
     if (this->n_periodes > 0.0) {

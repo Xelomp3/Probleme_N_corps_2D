@@ -78,4 +78,14 @@ class System
 
     // Écrit une ligne "t x1 y1 x2 y2 ..." dans le fichier des positions
     void ecrire_positions(ostream& sortie, double t) const;
+
+    // Invariants du problème continu (calculés à partir des corps, pas du maillage)
+    double energie_cinetique() const;            // Ec = somme 1/2 m v^2
+    double energie_potentielle() const;          // Ep = somme_{i<j} 2 G mi mj ln(rij)  (gravité 2D)
+    Eigen::Vector2d quantite_mouvement() const;  // P = somme m v
+    double moment_cinetique() const;             // Lz = somme m (x vy - y vx)
+    Eigen::Vector2d centre_masse() const;        // xG = somme m x / somme m
+
+    // Écrit une ligne "t Ec Ep E Px Py Lz xG yG" dans le fichier des invariants
+    void ecrire_invariants(ostream& sortie, double t) const;
 };
