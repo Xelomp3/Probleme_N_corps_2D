@@ -1,52 +1,34 @@
-/**
- * Une classe qui stocke les différents paramètres du code de calcul.
- * Ils sont lus dans deux fichiers .toml :
- *   - le fichier numérique     : maillage en espace et en temps (mesh, dt, durée, schéma en temps)
- *   - le fichier configuration : le système physique (G, corps, période caractéristique)
-**/
-
-#ifndef _PARAMETERS_H
-#define _PARAMETERS_H
+#pragma once
 
 #include <string>
-#include <iostream>
 #include <Eigen/Dense>
-#include <toml11/single_include/toml.hpp>
 
+using namespace std;
+
+
+// Paramètres de la simulation, lus dans deux fichiers .toml :
+//   - le fichier numérique : maillage, pas de temps, schéma en temps
+//   - le fichier configuration : les corps et la constante G
 class Parameters
 {
-   public:
-   // --- Fichier numérique (espace-temps) ---
-   std::string mesh_file;               // Nom du fichier de maillage (Gmsh)
-   double dt;                           // Pas de temps
-   double t_final;                      // Temps final (donné, ou n_periodes * periode)
-   double n_periodes = 0.0;             // Durée en nombre de périodes (0 si t_final est donné)
-   std::string time_scheme = "EulerExplicit"; // Nom du schéma en temps (EulerExplicit, RK3, RK4 ou leapfrog)
+    public:
 
-   // --- Fichier configuration (système physique) ---
-   std::string nom;                     // Nom de la configuration (nom du fichier sans extension)
-   double G = 1.0;                      // Constante de gravitation
-   double periode = 0.0;                // Temps caractéristique du système (0 si non donné)
-   Eigen::Matrix2Xd X_0, V_0;           // Conditions initiales de position et de vitesse
-   Eigen::VectorXd M;                   // Condition initiale de masse
+    // Fichier numérique
+    string mesh_file;                        // Fichier du maillage (Gmsh)
+    double dt;                               // Pas de temps
+    double t_final;                          // Temps final
+    string time_scheme = "leapfrog";         // EulerExplicit, RK3, RK4 ou leapfrog
 
-   std::string scheme_name = "Centered"; // Nom du schéma pour le flux de Poisson (Centered)
+    // Fichier configuration
+    double G = 1.0;                          // Constante de gravitation
+    Eigen::Matrix2Xd X_0, V_0;               // Positions et vitesses initiales (une colonne par corps)
+    Eigen::VectorXd M;                       // Masses
 
-   // Attributs calculés automatiquement :
-   std::string results_dir;             // Dossier où sont écrits les .dat : resultats/<nom>/<schéma>
-   int n_iterations;                    // Nombre d'itérations
-   int n_bodies;                        // Nombre de corps
+    // Déduits des deux fichiers
+    int n_iterations;
+    int n_bodies;
+    string results_dir;                      // resultats/v2/<configuration>/<schéma en temps>
 
-   // Construit les paramètres à partir des deux fichiers
-   void read_from_files( const std::string & fichier_numerique, const std::string & fichier_configuration );
-   // Affiche le contenu de la classe vers l'output (par défaut : std::cout), comme par exemple un fichier.
-   void print( std::ostream & output = std::cout ) const;
-
-   // Doit être appelé pour mettre à jour le nombre d'itérations si dt ou t_final a été modifié
-   void update_n_iterations();
-
-   toml::value toml_numerique;          // Les structures de données lues par toML pour utilisation ultérieure
-   toml::value toml_configuration;
+    void read_from_files(const string& fichier_numerique, const string& fichier_configuration);
+    void print() const;
 };
-
-#endif
